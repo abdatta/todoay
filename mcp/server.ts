@@ -1,6 +1,7 @@
 import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { TodoayRepository } from "./todoayRepository.ts";
+import { registerWriteTools } from "./writeTools.ts";
 import {
   assertDate,
   fetchTodoayItem,
@@ -59,7 +60,7 @@ const limitCompletions = (values: string[]) => values.slice(0, 100);
 export const createTodoayMcpServer = (repository: TodoayRepository) => {
   const server = new McpServer({
     name: "todoay",
-    version: "0.1.0",
+    version: "0.2.0",
   });
 
   const completeDate = async (value: string) => {
@@ -445,5 +446,6 @@ export const createTodoayMcpServer = (repository: TodoayRepository) => {
     return jsonResource(uri.href, fetchTodoayItem(snapshot.state, `thread:${threadId}`));
   });
 
+  registerWriteTools(server, repository);
   return server;
 };

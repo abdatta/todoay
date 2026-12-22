@@ -75,7 +75,8 @@ export type TaskReferenceDetails = {
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 
 export const assertDate = (date: string) => {
-  if (!datePattern.test(date)) {
+  const parsed = new Date(`${date}T00:00:00Z`);
+  if (!datePattern.test(date) || Number.isNaN(parsed.valueOf()) || parsed.toISOString().slice(0, 10) !== date) {
     throw new Error(`Expected date in yyyy-MM-dd format, received "${date}".`);
   }
 };

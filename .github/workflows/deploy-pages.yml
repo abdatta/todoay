@@ -71,7 +71,7 @@ jobs:
   build:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    needs: test
+    needs: [test, deploy-schema]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -114,10 +114,29 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v4
 
-  deploy-mcp:
+  deploy-schema:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install checked snapshot commit RPC
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          jq -n --rawfile query supabase/migrations/202612220001_checked_snapshot_writes.sql '{query: $query}' |
+            curl --fail-with-body --silent --show-error \
+              --request POST \
+              --header "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN}" \
+              --header 'Content-Type: application/json' \
+              --data-binary @- \
+              "https://api.supabase.com/v1/projects/${SUPABASE_PROJECT_REF}/database/query"
+
+  deploy-mcp:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    needs: [test, deploy-schema]
     steps:
       - name: Checkout
         uses: actions/checkout@v4

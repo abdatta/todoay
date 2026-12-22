@@ -59,8 +59,8 @@ describe("normalizeState", () => {
     const state = normalizeState({
       todosByDate: {
         "2026-05-30": [
-          { id: "later", text: "Later", sourceDate: "2026-05-30", sortOrder: 2048 },
-          { id: "first", text: "First", sourceDate: "2026-05-30", sortOrder: 1024 },
+          { id: "later", text: "Later", sourceDate: "2026-05-30", sortOrder: 2048 } as TodoItem,
+          { id: "first", text: "First", sourceDate: "2026-05-30", sortOrder: 1024 } as TodoItem,
         ],
       },
       noteDocs: {

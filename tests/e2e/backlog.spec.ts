@@ -127,7 +127,8 @@ test("deletes backlog references across dates and supports canceling the confirm
   await expect(page.getByText("Delete linked backlog")).toHaveCount(0);
 
   const storedState = await getStoredState(page);
-  expect(Object.values(storedState.todosByDate).flat().some((todo: { referenceId: string }) => todo.referenceId === "delete-ref")).toBe(false);
+  const storedTodos = storedState.todosByDate as Record<string, { referenceId: string }[]>;
+  expect(Object.values(storedTodos).flat().some(todo => todo.referenceId === "delete-ref")).toBe(false);
 });
 
 test("uses backlog thread indicator and disabled Move to state", async ({ page }) => {

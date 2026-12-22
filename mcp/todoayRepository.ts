@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { createInitialState, normalizeState } from "../src/lib/sync.ts";
 import type { SnapshotCommitSource, TodoaySnapshotCommit, TodoayState } from "../src/lib/types.ts";
+import { getStateSummary } from "./todoayReadModel.ts";
 
 const SNAPSHOT_TABLE = "todoay_snapshots";
 const SNAPSHOT_COMMIT_TABLE = "todoay_snapshot_commits";
@@ -14,6 +15,7 @@ export type TodoaySnapshot = {
 export type TodoayRepository = {
   loadSnapshot: () => Promise<TodoaySnapshot>;
   listHistory: (limit?: number) => Promise<TodoaySnapshotCommit[]>;
+  commitSnapshot: (state: TodoayState, expectedRevision: number) => Promise<TodoaySnapshot>;
 };
 
 type RefreshingRepositoryOptions = {
@@ -176,6 +178,24 @@ const createTokenProviderRepository = (getAccessToken: () => Promise<string>): T
     }
 
     return (data ?? []).map(toSnapshotCommit);
+  },
+  async commitSnapshot(state, expectedRevision) {
+    const client = createAccessTokenClient(await getAccessToken());
+    const summary = getStateSummary(state);
+    const { data, error } = await client.rpc("todoay_write_snapshot_commit_checked", {
+      p_expected_revision: expectedRevision,
+      p_state: state,
+      p_source: { kind: "mcp", id: "todoay-mcp", label: "ChatGPT" },
+      p_task_count: summary.taskCount,
+      p_note_count: summary.noteCount,
+      p_thread_count: summary.threadCount,
+    }).single<{ snapshot_revision: number; snapshot_updated_at: string }>();
+    if (error || !data) {
+      throw new Error(error?.code === "40001"
+        ? "Todoay changed since this edit was prepared. Read the latest data and retry only if the intended edit is still appropriate."
+        : `Failed to save Todoay edit: ${error?.message ?? "No commit returned."}`);
+    }
+    return { state, revision: Number(data.snapshot_revision), updatedAt: data.snapshot_updated_at };
   },
 });
 

@@ -1114,11 +1114,13 @@ export function TodoayProvider({ children }: { children: ReactNode }) {
       reason: SnapshotCommitReason,
       restoredFromRevision: number | null,
       createdAt: string,
+      expectedRevision: number,
     ) => {
       const summary = getStateSummary(nextState);
       const { data: writtenSnapshot, error: writeError } = await withTimeout<SnapshotWriteRpcResult>(
         client
-          .rpc("todoay_write_snapshot_commit", {
+          .rpc("todoay_write_snapshot_commit_checked", {
+            p_expected_revision: expectedRevision,
             p_state: nextState,
             p_source: createCommitSource(localSyncMetaRef.current),
             p_reason: reason,
@@ -1288,6 +1290,7 @@ export function TodoayProvider({ children }: { children: ReactNode }) {
           "sync",
           null,
           syncedAt,
+          Number(remoteSnapshot?.revision ?? 0),
         );
 
         updateLocalSyncMeta((current) => ({
@@ -1747,6 +1750,7 @@ export function TodoayProvider({ children }: { children: ReactNode }) {
           "revert",
           Number(commit.revision),
           revertedAt,
+          Number(remoteSnapshot.revision),
         );
 
         stateRef.current = revertedState;

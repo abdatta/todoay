@@ -1,7 +1,8 @@
 # Todoay MCP
 
-Read-only MCP server for Todoay. It reads the authenticated user's Supabase-backed
-`todoay_snapshots` row and recent `todoay_snapshot_commits`.
+Authenticated read/write MCP server for Todoay. It reads and updates the user's
+Supabase-backed snapshot through versioned commits, attributed to
+`ChatGPT (mcp)` in Cloud History. The original read tools remain available.
 
 ## Environment
 
@@ -53,7 +54,36 @@ https://<project-ref>.supabase.co/functions/v1/todoay-mcp
 
 Deploy uses `--no-verify-jwt` because ChatGPT must be able to discover OAuth
 metadata before it has a user token. The function still validates every MCP
-request with the bearer Supabase access token before reading Todoay data.
+request with the bearer Supabase access token before accessing Todoay data.
+
+### Write tools and version history
+
+- `create_task`, `update_task`, `move_task`: add, edit, complete, pin and reschedule dated tasks.
+- `create_thread`, `add_thread_tasks`, `update_thread`, `schedule_thread_task`: manage lists and linked daily tasks.
+- `create_note`, `update_note`: create and edit notes.
+- `delete_task`, `delete_thread`, `delete_note`: destructive tools, requiring the current revision and explicit approval.
+
+The checked snapshot RPC is installed by the deployment workflow from
+`supabase/migrations/202612220001_checked_snapshot_writes.sql`. For a fresh
+database, run `supabase/todoay_schema.sql` first, then that migration. Writes
+check the current revision under the same database lock used by the versioning
+system; conflicts are rejected rather than overwriting concurrent changes.
+The updated web app also uses this RPC. Already-installed older client builds
+must refresh to gain this safeguard; their original RPC stays available for
+backward compatibility.
+
+Each successful change preserves Todoay's mutation stamps and deletion
+tombstones so it synchronizes with offline devices. No-op edits do not add
+history entries. Deleting a thread or thread task also deletes its scheduled
+instances, while deleting one dated task removes only that instance.
+
+Use the ChatGPT plugin's **Important actions** permission mode if available.
+Additive tools are non-destructive; edits to existing data and deletes are
+marked destructive so ChatGPT can request approval as applicable. The server
+never claims a write succeeded until the versioned commit returns. The user
+can revert the saved change from Todoay Settings > Cloud History; history
+retention is unchanged (up to 100 commits over 30 days). No tool can delete
+history or write arbitrary snapshots.
 
 For normal production releases, GitHub Actions deploys the function on every
 push to `main`. Add these repository secrets first:
